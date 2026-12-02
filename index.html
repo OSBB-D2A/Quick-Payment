@@ -582,12 +582,14 @@ function amountCanon(s){
 function buildPay(amountStr, purposeRaw){
   const amt = amountCanon(amountStr);
   const supported = ch => { const c = ch.codePointAt(0); return c < 0x80 || CP1251.has(c) || !!CP1251_ALIAS[c]; };
-  const cleaned = normPurpose(purposeRaw);
-  const dropped = [...new Set([...cleaned].filter(ch => !supported(ch)))];
-  const purpose = normPurpose([...cleaned].filter(supported).join('')) || DEFAULT_PURPOSE;
-  const text = ['BCD','002','2','UCT','', PAYEE.name, PAYEE.iban, 'UAH' + (amt ? amt.payload : ''), PAYEE.taxId, '', '', purpose, '', ''].join('\n');
+  const displayPurpose = normPurpose(purposeRaw);
+  // Текст у круглих дужках показуємо користувачу, але не передаємо в банківське призначення.
+  const qrSource = normPurpose(displayPurpose.replace(/\\([^)]*\\)/g, ' ').replace(/\\s+/g, ' '));
+  const dropped = [...new Set([...qrSource].filter(ch => !supported(ch)))];
+  const purpose = normPurpose([...qrSource].filter(supported).join('')) || DEFAULT_PURPOSE;
+  const text = ['BCD','002','2','UCT','', PAYEE.name, PAYEE.iban, 'UAH' + (amt ? amt.payload : ''), PAYEE.taxId, '', '', purpose, '', ''].join('\\n');
   const enc = encodeCp1251(text);
-  return { amt, purpose, path: 'bank.gov.ua/qr/' + toBase64Url(enc.bytes), dropped };
+  return { amt, purpose, displayPurpose, path: 'bank.gov.ua/qr/' + toBase64Url(enc.bytes), dropped };
 }
 function makeQr(url){
   // Постанова НБУ №97 від 19.08.2025: використовуємо лише рівні корекції M або Q.
@@ -1147,7 +1149,7 @@ function initPay(banks){
     if (apartmentMissing) validationMessages.push('Вкажіть № квартири');
     if (validationMessages.length) {
       PAY.amt = null; PAY.purpose = r.purpose; PAY.path = r.path; PAY.dropped = r.dropped;
-      $('purpose-display').value = r.purpose || '';
+      $('purpose-display').value = r.displayPurpose || r.purpose || '';
       const message = validationMessages.join('\n');
       warnEl.textContent = message; warnEl.hidden = false;
       if (qrWarning) { qrWarning.textContent = message; qrWarning.hidden = false; }
@@ -1171,7 +1173,7 @@ function initPay(banks){
       return;
     }
     PAY.amt = r.amt; PAY.purpose = r.purpose; PAY.path = r.path; PAY.dropped = r.dropped;
-    $('purpose-display').value = r.purpose || '';
+    $('purpose-display').value = r.displayPurpose || r.purpose || '';
     $('qr-link').href = payUrl();
     banks.refresh();
     $('amount-field').hidden = !r.amt; $('pay-amount').value = r.amt ? r.amt.plain : '';
