@@ -776,8 +776,19 @@ function setPurposeTemplate(template, apartment, emit=true, templateId=''){
   const af=document.getElementById('apartment-field'), purpose=document.getElementById('purpose');
   if(!type || !purpose) return;
   const t=normPurpose(template || DEFAULT_PURPOSE), kind=purposeKind(t);
-  type.value=t;
   const item = templateId ? PURPOSE_ITEMS.find(x => String(x.id) === String(templateId)) : purposeItemForText(t);
+  // Прихований шаблон не входить до звичайного списку option.
+  // Для прямого посилання додаємо його як hidden option, щоб select.value
+  // міг зберегти вибір і показати назву в закритому полі.
+  if (item && item.hidden && ![...type.options].some(o => o.value === t)) {
+    const option=document.createElement('option');
+    option.value=t;
+    option.textContent=t;
+    option.hidden=true;
+    option.dataset.hiddenPurpose='true';
+    type.appendChild(option);
+  }
+  type.value=t;
   CURRENT_PURPOSE_ID = item ? String(item.id) : '';
   af.hidden=!(kind==='or'||kind==='apartment');
   if((kind==='or'||kind==='apartment') && apt){
