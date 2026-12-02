@@ -763,7 +763,9 @@ function purposeItemsForAccount(a){
     const id = String(item.id ?? item.number ?? ((accountIndex + 1) * 100 + i + 1));
     const flag = item.enabled ?? item.on ?? true;
     const isOn = flag !== false && flag !== 0 && !['off','false','0','no'].includes(String(flag).toLowerCase());
-    return text && isOn ? { id, text, enabled: true } : null;
+    const hiddenFlag = item.hidden ?? false;
+    const isHidden = hiddenFlag === true || hiddenFlag === 1 || ['on','true','1','yes'].includes(String(hiddenFlag).toLowerCase());
+    return text && isOn ? { id, text, enabled: true, hidden: isHidden } : null;
   }).filter(x => x && x.text);
 }
 function purposeItemForText(text){
@@ -866,7 +868,8 @@ function refreshPurposeOptions(){
   const type = document.getElementById('purpose-type');
   if (!type) return;
   type.innerHTML = '';
-  (PURPOSE_ITEMS.length ? PURPOSE_ITEMS : [{id:'', text:DEFAULT_PURPOSE}]).forEach(item => {
+  const visibleItems = PURPOSE_ITEMS.filter(item => !item.hidden);
+  (visibleItems.length ? visibleItems : [{id:'', text:DEFAULT_PURPOSE}]).forEach(item => {
     const o = document.createElement('option'); o.value = item.text; o.textContent = item.text; type.appendChild(o);
   });
 }
@@ -875,10 +878,9 @@ function setCurrentAccount(id, resetPurpose = true){
   if (!a) return;
   CURRENT_ACCOUNT = a.id;
   PURPOSE_ITEMS = accountPurposeList(a);
-  PURPOSES = PURPOSE_ITEMS.map(x => x.text);
+  PURPOSES = PURPOSE_ITEMS.filter(x => !x.hidden).map(x => x.text);
   if (!PURPOSES.length) {
-    DEFAULT_PURPOSE = normPurpose(a.default_purpose) || 'Оплата за послуги';
-    PURPOSE_ITEMS = [{id:'', text:DEFAULT_PURPOSE, enabled:true}];
+    DEFAULT_PURPOSE = normPurpose(a.default_purpose) || (PURPOSE_ITEMS[0] && PURPOSE_ITEMS[0].text) || 'Оплата за послуги';
     PURPOSES = [DEFAULT_PURPOSE];
   }
   DEFAULT_PURPOSE = normPurpose(a.default_purpose || ((CFG.data && CFG.data.default_purpose) && a.id === CFG.data.default_account ? CFG.data.default_purpose : '') || PURPOSES[0]);
