@@ -584,10 +584,10 @@ function buildPay(amountStr, purposeRaw){
   const supported = ch => { const c = ch.codePointAt(0); return c < 0x80 || CP1251.has(c) || !!CP1251_ALIAS[c]; };
   const displayPurpose = normPurpose(purposeRaw);
   // Текст у круглих дужках показуємо користувачу, але не передаємо в банківське призначення.
-  const qrSource = normPurpose(displayPurpose.replace(/\\([^)]*\\)/g, ' ').replace(/\\s+/g, ' '));
+  const qrSource = normPurpose(displayPurpose.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' '));
   const dropped = [...new Set([...qrSource].filter(ch => !supported(ch)))];
   const purpose = normPurpose([...qrSource].filter(supported).join('')) || DEFAULT_PURPOSE;
-  const text = ['BCD','002','2','UCT','', PAYEE.name, PAYEE.iban, 'UAH' + (amt ? amt.payload : ''), PAYEE.taxId, '', '', purpose, '', ''].join('\\n');
+  const text = ['BCD','002','2','UCT','', PAYEE.name, PAYEE.iban, 'UAH' + (amt ? amt.payload : ''), PAYEE.taxId, '', '', purpose, '', ''].join('\n');
   const enc = encodeCp1251(text);
   return { amt, purpose, displayPurpose, path: 'bank.gov.ua/qr/' + toBase64Url(enc.bytes), dropped };
 }
